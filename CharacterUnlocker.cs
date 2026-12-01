@@ -1,42 +1,64 @@
-using System.Collections.Generic;
 using BepInEx.Logging;
 using UnityEngine;
-
 namespace Gunsaw.CharacterUnlocker;
 
 public sealed class CharacterUnlocker
 {
     private readonly ManualLogSource _logger;
 
+    private readonly int[] _originalValues = new int[14];
+
+    private bool _backedUp;
+
     public CharacterUnlocker(ManualLogSource logger)
     {
         _logger = logger;
     }
 
-    public HashSet<int> DiscoverCharacterIndices()
+    public void UnlockAll()
     {
-        HashSet<int> indices = new HashSet<int>();
+        if (_backedUp)
+            return;
 
-        BodyScript[] bodies = Object.FindObjectsOfType<BodyScript>();
-
-        foreach (BodyScript body in bodies)
+        // 备份原来的解锁状态
+        for (int i = 0; i < 14; i++)
         {
-            if (body == null)
-                continue;
+            string key = "charUnlocked" + i;
 
-            int index = body.swapUnlockIndex;
+            _originalValues[i] = PlayerPrefs.GetInt(key, 0);
+        }
 
-            indices.Add(index);
+        _backedUp = true;
 
-            _logger.LogInfo(
-                $"Found BodyScript: {body.name}, index: {index}"
+        // 临时解锁全部角色
+        for (int i = 0; i < 14; i++)
+        {
+            PlayerPrefs.SetInt("charUnlocked" + i, 1);
+        }
+
+        PlayerPrefs.Save();
+
+        _logger.LogInfo("Temporarily unlocked all 12 characters.");
+    }
+
+    public void RestoreAll()
+    {
+        if (!_backedUp)
+            return;
+
+        // 恢复原来的解锁状态
+        for (int i = 0; i < 14; i++)
+        {
+            PlayerPrefs.SetInt(
+                "charUnlocked" + i,
+                _originalValues[i]
             );
         }
 
-        _logger.LogInfo(
-            $"Discovered {indices.Count} unique character indices."
-        );
+        PlayerPrefs.Save();
 
-        return indices;
+        _backedUp = false;
+
+        _logger.LogInfo("Original character unlock states restored.");
     }
 }

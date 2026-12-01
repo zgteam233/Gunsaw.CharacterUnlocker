@@ -1,7 +1,5 @@
-﻿using System.Collections;
-using BepInEx; 
-using UnityEngine.SceneManagement;
-
+﻿using BepInEx;
+using UnityEngine;
 namespace Gunsaw.CharacterUnlocker;
 
 [BepInPlugin(
@@ -11,36 +9,24 @@ namespace Gunsaw.CharacterUnlocker;
 )]
 public class CharacterUnlockerPlugin : BaseUnityPlugin
 {
+    private CharacterUnlocker _unlocker;
+
     private void Awake()
     {
         Logger.LogInfo("Gunsaw Character Unlocker loaded!");
 
-        // 注册场景加载事件
-        SceneManager.sceneLoaded += OnSceneLoaded;
+        _unlocker = new CharacterUnlocker(Logger);
+
+        _unlocker.UnlockAll();
     }
 
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    private void OnApplicationQuit()
     {
-        Logger.LogInfo($"Scene loaded: {scene.name}");
-
-        // 等待一帧，让场景对象完成初始化
-        StartCoroutine(DiscoverAfterSceneLoaded());
-    }
-
-    private IEnumerator DiscoverAfterSceneLoaded()
-    {
-        yield return null;
-
-        CharacterUnlocker unlocker =
-            new CharacterUnlocker(Logger);
-
-        // 只读取角色索引，暂时不修改存档
-        unlocker.DiscoverCharacterIndices();
+        _unlocker?.RestoreAll();
     }
 
     private void OnDestroy()
     {
-        // 解除事件订阅
-        SceneManager.sceneLoaded -= OnSceneLoaded;
+        _unlocker?.RestoreAll();
     }
 }
